@@ -16,7 +16,7 @@ A collection of production-grade AWS projects demonstrating serverless architect
 - **Infrastructure as Code** — Projects 2–4 deploy their entire stack via AWS SAM in one command; zero manual console configuration for compute, data, or networking resources
 - **CI/CD** — GitHub Actions auto-deploys on push using keyless OIDC federation (no static AWS credentials stored in CI)
 - **Least-privilege IAM** — scoped SAM policy templates and custom resource-level policies throughout, not broad managed permissions
-- **Observability** — CloudWatch custom metrics, alarms, and X-Ray distributed tracing on every project
+- **Observability** — CloudWatch custom metrics, alarms, and X-Ray distributed tracing across Lambda-based projects (Projects 2–4)
 - **Security-first design** — private S3 buckets behind CloudFront OAC, SSM Session Manager instead of SSH, encrypted data in transit, no long-lived credentials anywhere in the pipeline
 - **Real production debugging, not just a happy path** — Project 4's README documents an actual mid-build AWS Bedrock model lifecycle migration (a legacy model deprecation, then a cross-region inference profile requirement) and an LLM instruction-following bug found and fixed post-deploy
 
