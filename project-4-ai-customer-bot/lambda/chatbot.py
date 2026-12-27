@@ -103,7 +103,14 @@ def lambda_handler(event, context):
     start_time = datetime.now(timezone.utc)
     try:
         body       = json.loads(event.get('body', '{}'))
-        session_id = body.get('session_id', 'default-session')
+        session_id = body.get('session_id')
+        if not isinstance(session_id, str) or not session_id.strip():
+            return {
+                'statusCode': 400,
+                'headers': {'Content-Type': 'application/json'},
+                'body': json.dumps({'error': 'session_id is required'}),
+            }
+        session_id = session_id.strip()
         user_msg   = body.get('message', '').strip()
 
         if not user_msg:
