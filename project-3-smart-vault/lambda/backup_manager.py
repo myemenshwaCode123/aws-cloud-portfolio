@@ -97,15 +97,35 @@ def copy_snapshot_to_dr(snapshot_id, instance_name):
 
 def delete_old_snapshots():
     cutoff_date = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
-    response = ec2.describe_snapshots(Filters=[{'Name': 'tag:CreatedBy', 'Values': ['SmartVault']}], OwnerIds=['self'])
     deleted = 0
-    for snapshot in response['Snapshots']:
-        if snapshot['StartTime'].replace(tzinfo=timezone.utc) < cutoff_date:
-            try:
-                ec2.delete_snapshot(SnapshotId=snapshot['SnapshotId'])
-                deleted += 1
-            except Exception as e:
-                logger.error(f"Could not delete {snapshot['SnapshotId']}: {e}")
+
+    clients = [
+        (SOURCE_REGION, ec2),
+        (DR_REGION, ec2_dr),
+    ]
+
+    for region_name, client in clients:
+        paginator = client.get_paginator('describe_snapshots')
+        pages = paginator.paginate(
+            Filters=[{'Name': 'tag:CreatedBy', 'Values': ['SmartVault']}],
+            OwnerIds=['self'],
+        )
+        for page in pages:
+            for snapshot in page.get('Snapshots', []):
+                start_time = snapshot['StartTime']
+                if start_time.tzinfo is None:
+                    start_time = start_time.replace(tzinfo=timezone.utc)
+                else:
+                    start_time = start_time.astimezone(timezone.utc)
+
+                if start_time < cutoff_date:
+                    snap_id = snapshot['SnapshotId']
+                    try:
+                        client.delete_snapshot(SnapshotId=snap_id)
+                        deleted += 1
+                        logger.info(f"Deleted snapshot {snap_id} in {region_name}")
+                    except Exception as e:
+                        logger.error(f"Could not delete {snap_id} in {region_name}: {e}")
     return deleted
 
 
