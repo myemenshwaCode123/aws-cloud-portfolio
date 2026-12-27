@@ -8,8 +8,8 @@ A collection of production-grade AWS projects demonstrating serverless architect
 |---|---------|--------------|------------|
 | 1 | [Smart Static Website](./project-1-smart-static-website) | S3, CloudFront, ACM, CloudWatch | Global CDN, HTTPS via Origin Access Control, zero public S3 access |
 | 2 | [Silent Scalper — Serverless Pipeline](./project-2-silent-scalper) | S3, Lambda, DynamoDB, SNS, API Gateway | Event-driven pipeline, live monitoring dashboard, X-Ray tracing |
-| 3 | [Smart Vault — Automated Backups](./project-3-smart-vault) | EC2, EBS, Lambda, EventBridge, SNS | Cross-region disaster recovery, keyless SSM instance access |
-| 4 | [AI Customer Service Bot](./project-4-ai-customer-bot) | API Gateway, Lambda, DynamoDB, Bedrock | Retrieval-Augmented Generation, cross-region inference profile |
+| 3 | [Smart Vault — Automated Backups](./project-3-smart-vault) | EC2, EBS, Lambda, EventBridge, SNS | Paginated dual-region disaster recovery cleanup, keyless SSM instance access |
+| 4 | [AI Customer Service Bot](./project-4-ai-customer-bot) | API Gateway, Lambda, DynamoDB, Bedrock | RAG architecture, cross-region inference profile, throttled API, strict session isolation |
 
 ## Engineering Practices Demonstrated
 
@@ -19,6 +19,17 @@ A collection of production-grade AWS projects demonstrating serverless architect
 - **Observability** — CloudWatch custom metrics, alarms, and X-Ray distributed tracing across Lambda-based projects (Projects 2–4)
 - **Security-first design** — private S3 buckets behind CloudFront OAC, SSM Session Manager instead of SSH, encrypted data in transit, no long-lived credentials anywhere in the pipeline
 - **Real production debugging, not just a happy path** — Project 4's README documents an actual mid-build AWS Bedrock model lifecycle migration (a legacy model deprecation, then a cross-region inference profile requirement) and an LLM instruction-following bug found and fixed post-deploy
+
+## Post-Build Security & Code Audit
+
+Following a thorough self-review of the repository, the following hardening and hygiene improvements were implemented:
+
+- **Repository Hygiene** — Added a `.gitignore` and removed over 2,000 tracked `.aws-sam` build and cache artifacts to keep version history clean and lightweight
+- **Dual-Region DR Cleanup (Project 3)** — Updated `backup_manager.py` to paginate and delete expired EBS snapshots across both the source and DR regions using UTC-normalized timestamps
+- **API Cost & Abuse Protection (Project 4)** — Added API Gateway throttling via `MethodSettings` on `ChatApi` (rate limit: 2 req/s, burst: 5) to limit unintended Bedrock invocations
+- **Session Isolation (Project 4)** — Hardened `chatbot.py` to reject requests missing a valid `session_id` with `400 Bad Request`, removing the shared `default-session` fallback
+- **Alarm Coverage (Project 4)** — Added `BotErrorAlarm` to `template.yaml` monitoring the `AICustomerBot` / `BotErrors` metric and routing alerts to `AlertTopic`
+- **Accurate Documentation** — Scoped observability and X-Ray claims explicitly to Lambda-based projects (Projects 2–4)
 
 ## Skills Demonstrated
 
